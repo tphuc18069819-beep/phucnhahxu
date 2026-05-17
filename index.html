@@ -1,396 +1,231 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Quản lý Email Online - Auto Filter</title>
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-  <style>
-    body {
-      font-family: sans-serif;
-      background: #f0f2f5;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px;
-      transition: background 0.5s, color 0.5s;
-      color: initial;
-    }
-    body.warning-mode {
-      background: #fff3cd !important;
-    }
-    body.duplicate-mode {
-      background: #8b0000 !important; /* đỏ đậm hơn */
-      color: black !important;
-    }
-    textarea, input, button {
-      font-size: 16px;
-      width: 90%;
-      max-width: 340px;
-      margin-top: 10px;
-      padding: 12px;
-      border-radius: 6px;
-      border: 1px solid #ccc;
-      box-sizing: border-box;
-    }
-    button {
-      background: #007bff;
-      color: white;
-      border: none;
-      cursor: pointer;
-      transition: background 0.3s;
-    }
-    button:hover {
-      background: #0056b3;
-    }
-    .input-container {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      width: 90%;
-      max-width: 340px;
-      margin-top: 10px;
-    }
-    #manualCopyButton {
-      max-width: 60px;
-      padding: 10px;
-    }
-    #deleteListButton {
-      background: #dc3545;
-    }
-    #deleteListButton:hover {
-      background: #a71d2a;
-    }
-    #copyButton {
-      font-size: 20px;
-      padding: 18px;
-      width: 95%;
-      max-width: 380px;
-      margin-top: 10px;
-      background: #28a745;
-    }
-    #copyButton:hover {
-      background: #1c7c31;
-    }
-    #clearLogsButton {
-      background: #ffc107;
-      color: black;
-    }
-    #clearLogsButton:hover {
-      background: #e0a800;
-    }
-    #customToast {
-      position: fixed;
-      top: -100px;
-      left: 0;
-      width: 100%;
-      background-color: #343a40;
-      color: white;
-      text-align: center;
-      padding: 16px 10px;
-      font-size: 18px;
-      font-weight: bold;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      z-index: 9999;
-      transition: top 0.5s ease-in-out;
-    }
-    #customToast.show {
-      top: 0;
-    }
-    #customToast.error {
-      background-color: #d93025;
-    }
-    #customToast.success {
-      background-color: #28a745;
-    }
-    #customToast.warning {
-      background-color: #f9c851;
-      color: black;
-    }
-    .dark-mode {
-      background: #121212;
-      color: white;
-    }
-    .dark-mode textarea,
-    .dark-mode input,
-    .dark-mode button {
-      background: #1e1e1e;
-      color: white;
-      border: 1px solid #444;
-    }
-    .dark-mode button:hover {
-      background: #333;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản lý Email Online - Auto Filter</title>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #f0f2f5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  transition: background .5s, color .5s;
+  color: initial;
+}
+body.duplicate-mode {
+  background: #8b0000 !important;
+  color: black !important;
+}
+
+textarea, input, button {
+  font-size: 16px;
+  width: 90%;
+  max-width: 340px;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  box-sizing: border-box;
+}
+
+button {
+  background: #007bff;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+#deleteListButton { background: #0f4d0a; }
+#copyButton {
+  font-size: 20px;
+  padding: 18px;
+  width: 95%;
+  max-width: 380px;
+  background: #a728a7;
+}
+#clearLogsButton { background: #ffc107; color: black; }
+
+#customToast {
+  position: fixed;
+  top: -100px;
+  left: 0;
+  width: 100%;
+  background-color: #343a40;
+  color: white;
+  text-align: center;
+  padding: 16px 10px;
+  font-size: 18px;
+  font-weight: bold;
+  box-shadow: 0 4px 12px rgba(0,0,0,.3);
+  z-index: 9999;
+  transition: top .5s ease-in-out;
+}
+#customToast.show { top: 0; }
+#customToast.error { background-color: #d93025; }
+#customToast.success { background-color: #28a745; }
+</style>
 </head>
+
 <body>
+
 <div id="customToast"></div>
 
-<h3>
-  📨 <a href="https://leminhnhat120903-collab.github.io/admin/" target="_blank" rel="noopener noreferrer">
-    Quản lý danh sách Email Online
-  </a><br>
-  MAIL ĐÁNH
-</h3>
+<h3>📨 Web mail của nhaphucdu2</h3>
 
-<textarea id="emailListInput" placeholder="Dán email, text rác, phân cách bất kỳ (| ; , space ...)"></textarea>
-<button id="addListButton">➕ Thêm Email Vào Danh Sách</button>
+<textarea id="emailListInput" placeholder="Dán email, text rác, phân cách bất kỳ"></textarea>
+<button id="addListButton">➕ Thêm Email</button>
 <button id="deleteListButton">🗑️ Xóa Danh Sách Email</button>
 
-<div class="input-container">
-  <input type="text" id="emailOutput" placeholder="Email sẽ xuất hiện ở đây" readonly>
-  <button id="manualCopyButton">📋</button>
-</div>
+<input type="text" id="emailOutput" readonly placeholder="Email sẽ xuất hiện ở đây">
+<button id="manualCopyButton">📋 Copy</button>
 
-<p id="count"></p>
+<p id="count">📊 Số email còn lại: 0</p>
+
 <button id="clearLogsButton">🧹 Clear Log Copy</button>
-
 <button id="copyButton">📋 Lấy & Copy Email</button>
-<p id="output"></p>
 
 <script>
+/* ========= FIREBASE ========= */
 const firebaseConfig = {
-  apiKey: "AIzaSyCj1Iv04XE6CPgfB-fDD3w0B5bmXc4pUNQ",
-  authDomain: "hung123-364fa.firebaseapp.com",
-  databaseURL: "https://hung123-364fa-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "hung123-364fa",
-  storageBucket: "hung123-364fa.firebasestorage.app",
-  messagingSenderId: "747078296414",
-  appId: "1:747078296414:web:3cd6c53a475ec8779365cf"
+  apiKey: "AIzaSyC0FG4o_u1fuYmSq8q2FtjiN56Gye849r8",
+  authDomain: "nhahucdu2.firebaseapp.com",
+  databaseURL: "https://nhahucdu2-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "nhahucdu2",
+  storageBucket: "nhahucdu2.firebasestorage.app",
+  messagingSenderId: "214591070308",
+  appId: "1:214591070308:web:dd248ed9153b9cac513f71",
+  measurementId: "G-08459W4L6M"
 };
-
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
-const emailRef = db.ref('emails');
-const lastCopiedRef = db.ref('lastCopied');
-const copyLogsRef = db.ref('copyLogs');
+const emailRef = db.ref("emails");
+const copyLogsRef = db.ref("copyLogs");
 
 let emailList = [];
 let isDuplicateToast = false;
 
-let deviceId = localStorage.getItem('deviceId');
+/* ========= DEVICE ID ========= */
+let deviceId = localStorage.getItem("deviceId");
 if (!deviceId) {
-  deviceId = 'dev_' + Math.random().toString(36).substring(2, 10);
-  localStorage.setItem('deviceId', deviceId);
+  deviceId = "dev_" + Math.random().toString(36).substring(2,10);
+  localStorage.setItem("deviceId", deviceId);
 }
 
+/* ========= UTILS ========= */
 function extractEmails(text) {
-  const separators = /[\s,;|]+/;
-  const parts = text.split(separators);
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  const emailSet = new Set();
-  parts.forEach(item => {
-    const cleaned = item.trim();
-    if (emailRegex.test(cleaned)) {
-      emailSet.add(cleaned.toLowerCase());
-    }
-  });
-  return Array.from(emailSet);
+  const regex = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+  return [...new Set(text.match(regex) || [])];
 }
 
 function updateCount() {
-  document.getElementById('count').textContent = `📊 Số email còn lại: ${emailList.length}`;
+  document.getElementById("count").textContent =
+    `📊 Số email còn lại: ${emailList.length}`;
 }
 
-function showToast(msg, isError = false, isSuccess = false, isWarning = false, duration = 10000, persistent = false) {
-  const toast = document.getElementById('customToast');
-  toast.textContent = msg;
-  toast.className = '';
-  toast.classList.add('show');
+/* ========= TOAST ========= */
+function showToast(msg, type="") {
+  const t = document.getElementById("customToast");
+  t.textContent = msg;
+  t.className = "show " + type;
 
-  if (isError) toast.classList.add('error');
-  else if (isSuccess) toast.classList.add('success');
-  else if (isWarning) toast.classList.add('warning');
-
-  if (persistent) {
-    isDuplicateToast = true;
-    return; // không ẩn tự động
+  if (type !== "error") {
+    setTimeout(() => {
+      if (!isDuplicateToast) t.className = "";
+    }, 4000);
   }
-
-  setTimeout(() => {
-    if (!isDuplicateToast) toast.classList.remove('show');
-  }, duration);
 }
 
-function hideToast() {
-  const toast = document.getElementById('customToast');
-  toast.classList.remove('show');
+function showDuplicateToast(msg) {
+  isDuplicateToast = true;
+  document.body.classList.add("duplicate-mode");
+  showToast(msg, "error");
+}
+
+function hideDuplicateToast() {
   isDuplicateToast = false;
+  document.body.classList.remove("duplicate-mode");
+  document.getElementById("customToast").className = "";
 }
 
+/* ========= COPY ========= */
 function copyText(text) {
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(text).then(() => {
-      showToast(`✅ Đã copy: ${text}`, false, true);
-    }).catch(() => fallbackCopy(text));
-  } else fallbackCopy(text);
+  navigator.clipboard.writeText(text)
+    .then(() => showToast(`✅ Đã copy: ${text}`, "success"))
+    .catch(() => showToast("⚠️ Không thể copy", "error"));
 }
 
-function fallbackCopy(text) {
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  textarea.style.position = "fixed";
-  textarea.style.left = "-9999px";
-  document.body.appendChild(textarea);
-  textarea.focus();
-  textarea.select();
-  try {
-    const successful = document.execCommand('copy');
-    showToast(successful ? `✅ Đã copy: ${text}` : '⚠️ Không thể copy.', !successful, successful);
-  } catch {
-    showToast('⚠️ Lỗi khi copy.', true);
-  }
-  document.body.removeChild(textarea);
-}
-
-emailRef.on('value', snapshot => {
-  const data = snapshot.val();
-  emailList = data ? data : [];
+/* ========= FIREBASE LISTENER ========= */
+emailRef.on("value", snap => {
+  const data = snap.val();
+  emailList = data ? Object.values(data) : [];
   updateCount();
 });
 
-document.getElementById('addListButton').addEventListener('click', () => {
-  const input = document.getElementById('emailListInput').value.trim();
-  const filteredEmails = extractEmails(input);
-  if (filteredEmails.length === 0) {
-    showToast('⚠️ Không có email hợp lệ để thêm.', true);
-    return;
-  }
-  emailRef.transaction(currentList => {
-    const updatedList = currentList ? currentList.slice() : [];
-    filteredEmails.forEach(email => {
-      if (!updatedList.includes(email)) {
-        updatedList.push(email);
-      }
-    });
-    return updatedList;
-  }, (error, committed, snapshot) => {
-    if (error || !committed) {
-      showToast('⚠️ Không thể thêm email.', true);
-    } else {
-      const updatedList = snapshot.val() ? snapshot.val() : [];
-      showToast(`✅ Đã thêm ${filteredEmails.length} email hợp lệ, tổng: ${updatedList.length}.`);
-      document.getElementById('emailListInput').value = '';
-      emailList = updatedList;
-      updateCount();
-    }
-  });
-});
+/* ========= ADD EMAIL ========= */
+addListButton.onclick = () => {
+  const emails = extractEmails(emailListInput.value);
+  if (!emails.length) return showToast("⚠️ Không có email hợp lệ", "error");
+  emails.forEach(e => emailRef.push(e));
+  emailListInput.value = "";
+  showToast(`✅ Đã thêm ${emails.length} email`, "success");
+};
 
-document.getElementById('deleteListButton').addEventListener('click', () => {
-  if (!confirm("Bạn có chắc muốn xóa toàn bộ danh sách email?")) return;
-  emailRef.set([], (error) => {
-    if (error) {
-      showToast('⚠️ Lỗi khi xóa danh sách.', true);
-    } else {
-      showToast('✅ Đã xóa toàn bộ danh sách email.');
-      emailList = [];
-      updateCount();
-    }
-  });
-});
+/* ========= DELETE LIST ========= */
+deleteListButton.onclick = () => {
+  if (!confirm("Xóa toàn bộ email?")) return;
+  emailRef.remove();
+  showToast("✅ Đã xóa danh sách", "success");
+};
 
-document.getElementById('manualCopyButton').addEventListener('click', () => {
-  const email = document.getElementById('emailOutput').value;
-  if (!email) {
-    showToast('⚠️ Không có email để copy.', true);
-    return;
-  }
+/* ========= MANUAL COPY ========= */
+manualCopyButton.onclick = () => {
+  if (!emailOutput.value) return showToast("⚠️ Không có email", "error");
+  copyText(emailOutput.value);
+};
+
+/* ========= AUTO COPY + CHECK TRÙNG ========= */
+copyButton.onclick = () => {
+  hideDuplicateToast();
+
+  if (!emailList.length)
+    return showToast("⚠️ Danh sách đã hết email", "error");
+
+  const email = emailList[Math.floor(Math.random() * emailList.length)];
+  emailOutput.value = email;
   copyText(email);
-});
 
-function onCopyEmail(email) {
+  emailRef.orderByValue().equalTo(email).limitToFirst(1).once("value", s => {
+    s.forEach(c => c.ref.remove());
+  });
+
   const now = Date.now();
-  const logKey = now + '_' + deviceId;
-  copyLogsRef.child(logKey).set({ email, time: now, deviceId });
+  copyLogsRef.child(now + "_" + deviceId).set({ email, time: now, deviceId });
 
-  copyLogsRef.orderByChild('time').startAt(now - 15000).once('value').then(snapshot => {
-    const logs = snapshot.val() || {};
-    let trùng = false;
-    for (const key in logs) {
-      const log = logs[key];
+  copyLogsRef.orderByChild("time").startAt(now - 15000).once("value", snap => {
+    const logs = snap.val() || {};
+    for (const k in logs) {
+      const log = logs[k];
       if (log.email === email && log.deviceId !== deviceId) {
-        trùng = true;
+        showDuplicateToast(`⚠️ Email "${email}" đã bị lấy bởi thiết bị khác!`);
         break;
       }
     }
-    if (trùng) {
-      document.body.classList.add('duplicate-mode');
-      showToast(`⚠️ Email "${email}" đã bị lấy trước đó bởi thiết bị khác!`, true, false, false, 0, true);
-    }
   });
-}
+};
 
-document.getElementById('copyButton').addEventListener('click', () => {
-  document.body.classList.remove('duplicate-mode');
-  hideToast();
-  const copyButton = document.getElementById('copyButton');
-  copyButton.disabled = true;
-  copyButton.textContent = "⏳ Đang xử lý...";
-
-  if (emailList.length === 0) {
-    showToast('⚠️ Danh sách đã hết email.', true);
-    copyButton.disabled = false;
-    copyButton.textContent = "📋 Lấy & Copy Email";
-    return;
-  }
-
-  const randomIndex = Math.floor(Math.random() * emailList.length);
-  const email = emailList[randomIndex];
-  copyText(email);
-
-  emailRef.transaction(currentList => {
-    if (!currentList) return null;
-    const idx = currentList.indexOf(email);
-    if (idx !== -1) {
-      currentList.splice(idx, 1);
-    }
-    return currentList;
-  }, (error, committed, snapshot) => {
-    if (error) {
-      showToast('⚠️ Lỗi khi xóa email.', true);
-    } else if (committed) {
-      document.getElementById('emailOutput').value = email;
-      emailList = snapshot.val() || [];
-      updateCount();
-      lastCopiedRef.set({ email, time: Date.now(), deviceId });
-      onCopyEmail(email);
-    }
-    copyButton.disabled = false;
-    copyButton.textContent = "📋 Lấy & Copy Email";
-  });
-});
-
-document.getElementById('clearLogsButton').addEventListener('click', () => {
-  copyLogsRef.set(null, (error) => {
-    if (error) {
-      showToast('⚠️ Lỗi khi xóa log copy.', true);
-    } else {
-      showToast('✅ Đã xóa toàn bộ log copy.', false, true);
-    }
-  });
-});
-const TELEGRAM_TOKEN = "8059063840:AAFUTs7wn_tR9xlFEvnjJHW7K6bhcnmwh4U";
-const TELEGRAM_CHAT_ID = "6976397277";
-
-function sendTelegramAlert(message) {
-  fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: message })
-  });
-}
-
-function updateCount() {
-  document.getElementById('count').textContent = `📊 Số email còn lại: ${emailList.length}`;
-
-  if (emailList.length === 15 && !localStorage.getItem('hasSentTelegramAlert')) {
-    sendTelegramAlert(`⚠️ Danh sách email còn lại: ${emailList.length}. Hãy chuẩn bị thêm mới.`);
-    localStorage.setItem('hasSentTelegramAlert', 'true');
-  }
-}
+/* ========= CLEAR LOG ========= */
+clearLogsButton.onclick = () => {
+  copyLogsRef.remove();
+  showToast("✅ Đã clear log", "success");
+};
 </script>
+
 </body>
 </html>
